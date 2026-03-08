@@ -63,27 +63,31 @@ if uploaded_file:
     st.sidebar.divider()
     
     # Cinsiyet Seçimi
-    cinsiyet_opsiyon = df['CINSIYET'].unique().tolist()
+    gender_col = st.sidebar.selectbox("Cinsiyet Sütunu", df.columns, index=df.columns.get_loc("CINSIYET") if "CINSIYET" in df.columns else 0)
+    cinsiyet_opsiyon = df[gender_col].unique().tolist()
     selected_genders = st.sidebar.multiselect("Cinsiyet Filtresi", options=cinsiyet_opsiyon, default=cinsiyet_opsiyon)
     
     # Yaş Aralığı (Manuel Giriş)
     st.sidebar.write("Yaş Aralığı")
-    age_col = "YASI" if "YASI" in df.columns else df.columns[0]
+    age_col = st.sidebar.selectbox("Yaş Sütunu", df.columns, index=df.columns.get_loc("YASI") if "YASI" in df.columns else 0)
     col_a1, col_a2 = st.sidebar.columns(2)
     min_age = col_a1.number_input("Min Yaş", value=0)
     max_age = col_a2.number_input("Max Yaş", value=120)
 
     # --- VERİ İŞLEME ---
+    # Yaş sütununu sayısal değere çevir (string veya karışık tipler için)
+    df['_age_numeric'] = pd.to_numeric(df[age_col], errors='coerce')
+
     mask = (df[name_col] == selected_test) & \
-           (df['CINSIYET'].isin(selected_genders)) & \
-           (df[age_col] >= min_age) & \
-           (df[age_col] <= max_age)
+           (df[gender_col].isin(selected_genders)) & \
+           (df['_age_numeric'] >= min_age) & \
+           (df['_age_numeric'] <= max_age)
     
     working_df = df[mask].copy()
     
     # Sayısal Temizlik
     if working_df[test_col].dtype == object:
-        working_df[test_col] = working_df[test_col].str.replace(',', '.', regex=False)
+        working_df[test_col] = working_df[test_col].astype(str).str.replace(',', '.', regex=False)
     working_df['val'] = pd.to_numeric(working_df[test_col], errors='coerce')
     clean_values = working_df[working_df['val'] > 0]['val'].dropna().values
 
